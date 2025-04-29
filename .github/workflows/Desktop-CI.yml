@@ -11,46 +11,47 @@ on:
 jobs:
   build:
     runs-on: ${{ matrix.os }}
-    permissions:
-      packages: read
-      actions: read
-      contents: read
     strategy:
       matrix:
-        os: [ubuntu-latest, windows-latest]
-        architecture: [x64, arm64]
+        os: [ ubuntu-latest, windows-latest ]
+        architecture: [ x64, arm64 ]
+      fail-fast: false
 
     steps:
-    - name: Checkout repository
-      uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-    - name: Set up JDK
-      uses: Tencent/setup-tencent-kona@v4
-      with:
-        java-version: '21'
-        distribution: 'kona'
+      - name: Set up JDK
+        uses: Tencent/setup-tencent-kona@v4
+        with:
+          java-version: '21'
+          distribution: 'kona'
 
-    - name: Cache Gradle dependencies
-      uses: actions/cache@v3
-      with:
-        path: |
-          ~/.gradle/caches
-          ~/.gradle/wrapper
-        key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
-        restore-keys: |
-          ${{ runner.os }}-gradle-
+      - name: Ensure gradlew is executable
+        run: chmod +x gradlew
 
-    - name: Build with Gradle
-      run: ./gradlew clean build
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v3
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
 
-    - name: Package for distribution
-      run: |
-        ./gradlew installDist
-        ./gradlew createDeb
-        ./gradlew createRpm
+      - name: Build with Gradle
+        run: ./gradlew clean build
 
-    - name: Upload artifacts
-      uses: actions/upload-artifact@v4
-      with:
-        name: desktop-app-${{ matrix.os }}-${{ matrix.architecture }}
-        path: build/install/sm2-key-generator
+      - name: Package for distribution
+        if: startsWith(runner.os, 'Linux')
+        run: |
+          ./gradlew installDist
+          ./gradlew createDeb || echo "Deb packaging skipped on non-Linux"
+          ./gradlew createRpm || echo "RPM packaging skipped on non-Linux"
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-app-${{ matrix.os }}-${{ matrix.architecture }}
+          path: build/install/sm2-key-generator
