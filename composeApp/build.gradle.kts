@@ -36,14 +36,20 @@ kotlin {
 compose.desktop {
     application {
         mainClass = "org.lumina.sm2keygen.MainKt"
-
+        buildTypes.release.proguard {
+            version.set("7.7.0")
+            configurationFiles.from(project.file("/src/resources/proguard-rules.pro"))
+        }
         nativeDistributions {
-            targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
-            packageName = "org.lumina.sm2keygen"
+            targetFormats(TargetFormat.Dmg, TargetFormat.Deb, TargetFormat.Exe)
+            packageName = "SM2 Key Generator"
             packageVersion = "1.0.0"
-            description = "SM2 Key Generator"
-            copyright = "Copyright © 2025 Lumina"
-            vendor = "Lumina"
+            description = "中国商密 SM2 密钥对随机生成器"
+            copyright = "Copyright © 2025 LuminaPJ"
+            vendor = "LuminaPJ"
+            windows {
+                iconFile.set(project.file("/src/resources/icon.ico"))
+            }
         }
     }
 }
