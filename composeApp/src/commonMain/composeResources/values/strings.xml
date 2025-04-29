@@ -18,4 +18,5 @@ See the Mulan PSL v2 for more details.
     <string name="generate">生成</string>
     <string name="copy">复制</string>
     <string name="gen_error">密钥生成失败</string>
+    <string name="gen_waiting">待生成</string>
 </resources>

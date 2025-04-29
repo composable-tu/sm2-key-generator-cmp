@@ -95,7 +95,7 @@ private fun KeyCard(title: String, value: String?) {
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = when {
-                    value.isNullOrEmpty() -> "待生成"
+                    value.isNullOrEmpty() -> stringResource(Res.string.gen_waiting)
                     value == "error" -> stringResource(Res.string.gen_error)
                     else -> value
                 }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
