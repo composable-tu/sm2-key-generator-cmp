@@ -1,0 +1,52 @@
+name: Desktop CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        architecture: [x64, arm64]
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v3
+
+    - name: Set up JDK
+      uses: Tencent/setup-tencent-kona@v4
+      with:
+        java-version: '21'
+        distribution: 'kona'
+
+    - name: Cache Gradle dependencies
+      uses: actions/cache@v3
+      with:
+        path: |
+          ~/.gradle/caches
+          ~/.gradle/wrapper
+        key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+        restore-keys: |
+          ${{ runner.os }}-gradle-
+
+    - name: Build with Gradle
+      run: ./gradlew clean build
+
+    - name: Package for distribution
+      run: |
+        ./gradlew installDist
+        ./gradlew createDeb
+        ./gradlew createRpm
+
+    - name: Upload artifacts
+      uses: actions/upload-artifact@v3
+      with:
+        name: desktop-app-${{ matrix.os }}-${{ matrix.architecture }}
+        path: build/install/sm2-key-generator
