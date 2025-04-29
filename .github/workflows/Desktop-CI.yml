@@ -33,25 +33,22 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
+            ~/.gradle/daemon
             build
           key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', 'gradle.properties', '**/gradle-wrapper.properties') }}
           restore-keys: |
             ${{ runner.os }}-gradle-
 
-      - name: Grant execute permission for gradlew
-        if: matrix.os == 'ubuntu-latest'
-        run: chmod +x gradlew
-
       - name: Build with Gradle
-        run: ./gradlew build packageRelease -Pcompose.desktop.targets=windows-${{ matrix.architecture }}
+        run: |
+          ./gradlew build --warning-mode all
+          ./gradlew packageReleaseMsi -Pcompose.desktop.targets=windows-${{ matrix.architecture }}
         env:
           JAVA_TOOL_OPTIONS: -Dfile.encoding=UTF-8
+          GRADLE_OPTS: -Dorg.gradle.daemon=true
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@v4
-        if: always()
+        uses: actions/upload-artifact@v3
         with:
-          name: desktop-build-${{ matrix.os }}-${{ matrix.architecture }}
-          path: |
-            build/compose/binaries/**/*.exe
-            build/compose/binaries/**/*.msi
+          name: desktop-${{ matrix.os }}-${{ matrix.architecture }}
+          path: build/compose/binaries/**/*.msi
