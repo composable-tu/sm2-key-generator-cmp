@@ -13,8 +13,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os: [ ubuntu-latest, windows-latest ]
-        architecture: [ x64, arm64 ]
+        os: [ubuntu-latest, windows-latest]
+        architecture: [x64, arm64]
       fail-fast: false
 
     steps:
@@ -45,10 +45,7 @@ jobs:
 
       - name: Package for distribution
         if: startsWith(runner.os, 'Linux')
-        run: |
-          ./gradlew installDist
-          ./gradlew createDeb || echo "Deb packaging skipped on non-Linux"
-          ./gradlew createRpm || echo "RPM packaging skipped on non-Linux"
+        run: ./gradlew buildDistributions
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
