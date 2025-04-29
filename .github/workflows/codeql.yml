@@ -62,12 +62,12 @@ jobs:
     - name: Set up JDK
       uses: Tencent/setup-tencent-kona@v4
       with:
-        java-version: '21'  # 使用 OpenJDK 17
+        java-version: '21'  # 使用腾讯 Kona JDK 21
         distribution: 'kona'
         cache: gradle
 
     - name: Make Gradle Executable
-      run: chmod +x ./gradlew  # 确保 gradlew 可执行权限
+      run: chmod +x ./gradlew
 
     # Add any setup steps before running the `github/codeql-action/init` action.
     # This includes steps like installing compilers or runtimes (`actions/setup-node`

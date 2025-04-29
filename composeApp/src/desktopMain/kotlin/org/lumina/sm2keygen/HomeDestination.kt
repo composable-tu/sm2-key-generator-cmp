@@ -17,17 +17,21 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.lumina.sm2keygen.data.HomeViewModel
 import sm2keygen.composeapp.generated.resources.*
 
+/**
+ * 主页
+ * @param viewModel 视图模型
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 @Preview
@@ -36,6 +40,7 @@ fun HomeDestination(viewModel: HomeViewModel) {
     val privateKey by viewModel.privateKey.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val scrollState = rememberScrollState()
+    val snackbarHostState = remember { SnackbarHostState() }
 
     Scaffold(topBar = {
         TopAppBar(title = {
@@ -59,14 +64,24 @@ fun HomeDestination(viewModel: HomeViewModel) {
                     ) {
                         Text(stringResource(Res.string.generate))
                     }
+                    val scope = rememberCoroutineScope()
+                    val copySuccessInfo = stringResource(Res.string.copy_success)
+                    val copyErrorInfo = stringResource(Res.string.copy_error)
                     Button(
                         onClick = {
                             if (publicKey != null && privateKey != null) {
-                                clipboardManager.setText(
-                                    AnnotatedString(
-                                        "publicKey: \"$publicKey\"\nprivateKey: \"$privateKey\"".trimIndent()
-                                    )
-                                )
+                                scope.launch {
+                                    try {
+                                        clipboardManager.setText(
+                                            AnnotatedString(
+                                                "publicKey: \"$publicKey\"\nprivateKey: \"$privateKey\"".trimIndent()
+                                            )
+                                        )
+                                        snackbarHostState.showSnackbar(copySuccessInfo)
+                                    } catch (_: Exception) {
+                                        snackbarHostState.showSnackbar(copyErrorInfo)
+                                    }
+                                }
                             }
                         },
                         enabled = !isLoading && publicKey != null && privateKey != null,
@@ -75,10 +90,18 @@ fun HomeDestination(viewModel: HomeViewModel) {
                     }
                 }
             }
+            SnackbarHost(
+                hostState = snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter)
+            )
         }
     }
 }
 
+/**
+ * 密钥卡片
+ * @param title 标题
+ * @param value 值
+ */
 @Composable
 private fun KeyCard(title: String, value: String?) {
     Card(

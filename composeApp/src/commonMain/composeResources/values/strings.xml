@@ -17,6 +17,13 @@ See the Mulan PSL v2 for more details.
     <string name="private_key">私钥</string>
     <string name="generate">生成</string>
     <string name="copy">复制</string>
+    <string name="copy_success">复制成功</string>
+    <string name="copy_error">复制失败</string>
     <string name="gen_error">密钥生成失败</string>
     <string name="gen_waiting">待生成</string>
+    <string name="introduction">简介</string>
+    <string name="introduction_content">中国商密 SM2 密钥随机生成器用于随机生成 SM2 公钥私钥密钥对，并将密钥对进行 Base64 编码。&#10;该项目隶属于琳琅问。</string>
+    <string name="open_source_repo">GitHub 开源仓库</string>
+    <string name="open_source_license">开源许可</string>
+    <string name="open_source_license_content">基于 MulanPSL v2 许可下开放源代码</string>
 </resources>
