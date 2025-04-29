@@ -13,12 +13,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os:
-          - windows-latest
-          - ubuntu-latest
-        architecture:
-          - x64
-          - arm64
+        os: [windows-latest]
+        architecture: [x64, arm64]
       fail-fast: false
 
     steps:
@@ -30,60 +26,29 @@ jobs:
         with:
           java-version: '21'
           distribution: 'kona'
-          architecture: ${{ matrix.architecture }}
 
-      - name: Setup Gradle cache
+      - name: Cache Gradle
         uses: actions/cache@v4
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle.kts', '**/build.gradle.kts') }}
+            ~/.gradle/daemon
+            build
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', 'gradle.properties', '**/gradle-wrapper.properties') }}
           restore-keys: |
             ${{ runner.os }}-gradle-
 
-      - name: Configure environment (Linux)
-        if: startsWith(runner.os, 'Linux')
+      - name: Build with Gradle
         run: |
-          sudo apt-get update
-          sudo apt-get install -y libgl1 libglib2.0-0
-          chmod +x gradlew
+          ./gradlew build --warning-mode all
+          ./gradlew packageReleaseMsi
+        env:
+          JAVA_TOOL_OPTIONS: -Dfile.encoding=UTF-8
+          GRADLE_OPTS: -Dorg.gradle.daemon=true
 
-      - name: Build Desktop Application (Windows)
-        if: startsWith(runner.os, 'Windows')
-        run: |
-          .\gradlew.bat --no-daemon ^
-            :desktopApp:assemble ^
-            -Porg.jetbrains.compose.experimental.enable.native
-        shell: cmd
-
-      - name: Build Desktop Application (Linux)
-        if: startsWith(runner.os, 'Linux')
-        run: |
-          ./gradlew --no-daemon \
-            :desktopApp:assemble \
-            -Porg.jetbrains.compose.experimental.enable.native
-        shell: bash
-
-      - name: Run Tests (Windows)
-        if: startsWith(runner.os, 'Windows')
-        run: |
-          .\gradlew.bat --no-daemon :desktopApp:desktopTest
-        shell: cmd
-
-      - name: Package Application
-        run: |
-          if [[ "$RUNNER_OS" == "Windows" ]]; then
-            .\gradlew.bat --no-daemon :desktopApp:packageDistribution
-            dir build/desktop/
-          else
-            ./gradlew --no-daemon :desktopApp:packageDistribution
-            ls -la build/desktop/
-          fi
-        shell: bash
-
-      - name: Upload Artifacts
+      - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: desktop-app-${{ matrix.os }}-${{ matrix.architecture }}
-          path: build/desktop/
+          name: desktop-${{ matrix.os }}-${{ matrix.architecture }}
+          path: build/compose/binaries/**/*.msi
