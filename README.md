@@ -1,4 +1,4 @@
-# China ShangMi SM2 Key Generator
+# China's ShangMi SM2 Key Generator
 
 中国商密 SM2 密钥随机生成器
 
