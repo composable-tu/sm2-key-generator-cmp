@@ -11,6 +11,10 @@ on:
 jobs:
   build:
     runs-on: ${{ matrix.os }}
+    permissions:
+      packages: read
+      actions: read
+      contents: read
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest]
