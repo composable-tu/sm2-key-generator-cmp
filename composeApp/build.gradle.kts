@@ -41,6 +41,9 @@ compose.desktop {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "org.lumina.sm2keygen"
             packageVersion = "1.0.0"
+            description = "SM2 Key Generator"
+            copyright = "Copyright © 2025 Lumina"
+            vendor = "Lumina"
         }
     }
 }

@@ -43,12 +43,35 @@ jobs:
       - name: Build with Gradle
         run: ./gradlew clean build
 
-      - name: Package for distribution
+      - name: Package for distribution (Linux)
         if: startsWith(runner.os, 'Linux')
-        run: ./gradlew buildDistributions
+        run: |
+          ./gradlew buildDistributions
 
-      - name: Upload artifacts
+      - name: Package for distribution (Windows)
+        if: startsWith(runner.os, 'Windows')
+        run: |
+          ./gradlew packageMsi
+
+      - name: Upload Linux artifacts
+        if: startsWith(runner.os, 'Linux')
         uses: actions/upload-artifact@v4
         with:
-          name: desktop-app-${{ matrix.os }}-${{ matrix.architecture }}
-          path: build/install/sm2-key-generator
+          name: desktop-app-linux-${{ matrix.architecture }}
+          path: |
+            build/compose/binaries/main/linuxX64/release/bundle/*.deb
+
+      - name: Compress Windows installer (PowerShell)
+        if: startsWith(runner.os, 'Windows')
+        shell: pwsh
+        run: |
+          $sourcePath = "build/compose/binaries/main/windowsX64/release/bundle"
+          $outputPath = "windows-installer.zip"
+          Compress-Archive -Path "$sourcePath\*" -DestinationPath $outputPath -Force
+
+      - name: Upload compressed Windows installer
+        if: startsWith(runner.os, 'Windows')
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-app-windows-${{ matrix.architecture }}
+          path: windows-installer.zip
