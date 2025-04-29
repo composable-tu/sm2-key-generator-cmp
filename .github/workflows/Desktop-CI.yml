@@ -42,7 +42,7 @@ jobs:
       - name: Build with Gradle
         run: |
           ./gradlew build --warning-mode all
-          ./gradlew packageReleaseMsi
+          ./gradlew packageReleaseExe
         env:
           JAVA_TOOL_OPTIONS: -Dfile.encoding=UTF-8
           GRADLE_OPTS: -Dorg.gradle.daemon=true
