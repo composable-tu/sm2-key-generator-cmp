@@ -13,7 +13,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [windows-latest]
         architecture: [x64, arm64]
       fail-fast: false
 
@@ -27,51 +27,31 @@ jobs:
           java-version: '21'
           distribution: 'kona'
 
-      - name: Ensure gradlew is executable
-        run: chmod +x gradlew
-
-      - name: Cache Gradle dependencies
+      - name: Cache Gradle
         uses: actions/cache@v3
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+            build
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', 'gradle.properties', '**/gradle-wrapper.properties') }}
           restore-keys: |
             ${{ runner.os }}-gradle-
 
+      - name: Grant execute permission for gradlew
+        if: matrix.os == 'ubuntu-latest'
+        run: chmod +x gradlew
+
       - name: Build with Gradle
-        run: ./gradlew clean build
+        run: ./gradlew build packageRelease -Pcompose.desktop.targets=windows-${{ matrix.architecture }}
+        env:
+          JAVA_TOOL_OPTIONS: -Dfile.encoding=UTF-8
 
-      - name: Package for distribution (Linux)
-        if: startsWith(runner.os, 'Linux')
-        run: |
-          ./gradlew buildDistributions
-
-      - name: Package for distribution (Windows)
-        if: startsWith(runner.os, 'Windows')
-        run: |
-          ./gradlew packageMsi
-
-      - name: Upload Linux artifacts
-        if: startsWith(runner.os, 'Linux')
+      - name: Upload artifacts
         uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: desktop-app-linux-${{ matrix.architecture }}
+          name: desktop-build-${{ matrix.os }}-${{ matrix.architecture }}
           path: |
-            build/compose/binaries/main/linuxX64/release/bundle/*.deb
-
-      - name: Compress Windows installer (PowerShell)
-        if: startsWith(runner.os, 'Windows')
-        shell: pwsh
-        run: |
-          $sourcePath = "build/compose/binaries/main/windowsX64/release/bundle"
-          $outputPath = "windows-installer.zip"
-          Compress-Archive -Path "$sourcePath\*" -DestinationPath $outputPath -Force
-
-      - name: Upload compressed Windows installer
-        if: startsWith(runner.os, 'Windows')
-        uses: actions/upload-artifact@v4
-        with:
-          name: desktop-app-windows-${{ matrix.architecture }}
-          path: windows-installer.zip
+            build/compose/binaries/**/*.exe
+            build/compose/binaries/**/*.msi
