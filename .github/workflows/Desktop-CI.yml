@@ -2,11 +2,9 @@ name: Desktop CI
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   pull_request:
-    branches:
-      - main
+    branches: [main]
 
 jobs:
   build:
@@ -15,13 +13,17 @@ jobs:
       matrix:
         os: [windows-latest]
         architecture: [x64, arm64]
+        include:
+          - os: windows-latest
+            package_task: packageReleaseMsi
+            target_os: windows
       fail-fast: false
 
     steps:
-      - name: Checkout repository
+      - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Set up JDK
+      - name: Setup JDK 21
         uses: Tencent/setup-tencent-kona@v4
         with:
           java-version: '21'
@@ -34,20 +36,22 @@ jobs:
             ~/.gradle/caches
             ~/.gradle/wrapper
             ~/.gradle/daemon
-            build
-          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', 'gradle.properties', '**/gradle-wrapper.properties') }}
-          restore-keys: |
-            ${{ runner.os }}-gradle-
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
 
-      - name: Build with Gradle
+      - name: Build and Package
         run: |
-          ./gradlew build --warning-mode all
-          ./gradlew packageReleaseMsi -Pcompose.desktop.targets=windows-${{ matrix.architecture }}
+          ./gradlew --version
+          
+          ./gradlew build --no-daemon
+          ./gradlew ${{ matrix.package_task }} \
+            -Pcompose.desktop.targets=${{ matrix.target_os }}-${{ matrix.architecture }} \
+            --no-daemon
+
         env:
           JAVA_TOOL_OPTIONS: -Dfile.encoding=UTF-8
-          GRADLE_OPTS: -Dorg.gradle.daemon=true
+          GRADLE_OPTS: -Dorg.gradle.java.home="$JAVA_HOME"
 
-      - name: Upload artifacts
+      - name: Upload Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: desktop-${{ matrix.os }}-${{ matrix.architecture }}
