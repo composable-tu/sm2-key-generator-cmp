@@ -2,57 +2,88 @@ name: Desktop CI
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
   pull_request:
-    branches: [main]
+    branches:
+      - main
 
 jobs:
   build:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os: [windows-latest]
-        architecture: [x64, arm64]
-        include:
-          - os: windows-latest
-            package_task: packageReleaseMsi
-            target_os: windows
+        os:
+          - windows-latest
+          - ubuntu-latest
+        architecture:
+          - x64
+          - arm64
       fail-fast: false
 
     steps:
-      - name: Checkout code
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup JDK 21
+      - name: Set up JDK
         uses: Tencent/setup-tencent-kona@v4
         with:
           java-version: '21'
           distribution: 'kona'
+          architecture: ${{ matrix.architecture }}
 
-      - name: Cache Gradle
+      - name: Setup Gradle cache
         uses: actions/cache@v4
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-            ~/.gradle/daemon
-          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle.kts', '**/build.gradle.kts') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
 
-      - name: Build and Package
+      - name: Configure environment (Linux)
+        if: startsWith(runner.os, 'Linux')
         run: |
-          ./gradlew --version
-          
-          ./gradlew build --no-daemon
-          ./gradlew ${{ matrix.package_task }} \
-            -Pcompose.desktop.targets=${{ matrix.target_os }}-${{ matrix.architecture }} \
-            --no-daemon
+          sudo apt-get update
+          sudo apt-get install -y libgl1 libglib2.0-0
+          chmod +x gradlew
 
-        env:
-          JAVA_TOOL_OPTIONS: -Dfile.encoding=UTF-8
-          GRADLE_OPTS: -Dorg.gradle.java.home="$JAVA_HOME"
+      - name: Build Desktop Application (Windows)
+        if: startsWith(runner.os, 'Windows')
+        run: |
+          .\gradlew.bat --no-daemon ^
+            :desktopApp:assemble ^
+            -Porg.jetbrains.compose.experimental.enable.native
+        shell: cmd
+
+      - name: Build Desktop Application (Linux)
+        if: startsWith(runner.os, 'Linux')
+        run: |
+          ./gradlew --no-daemon \
+            :desktopApp:assemble \
+            -Porg.jetbrains.compose.experimental.enable.native
+        shell: bash
+
+      - name: Run Tests (Windows)
+        if: startsWith(runner.os, 'Windows')
+        run: |
+          .\gradlew.bat --no-daemon :desktopApp:desktopTest
+        shell: cmd
+
+      - name: Package Application
+        run: |
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            .\gradlew.bat --no-daemon :desktopApp:packageDistribution
+            dir build/desktop/
+          else
+            ./gradlew --no-daemon :desktopApp:packageDistribution
+            ls -la build/desktop/
+          fi
+        shell: bash
 
       - name: Upload Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: desktop-${{ matrix.os }}-${{ matrix.architecture }}
-          path: build/compose/binaries/**/*.msi
+          name: desktop-app-${{ matrix.os }}-${{ matrix.architecture }}
+          path: build/desktop/
