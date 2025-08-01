@@ -23,8 +23,8 @@ kotlin {
             implementation(compose.components.uiToolingPreview)
             implementation(libs.androidx.lifecycle.viewmodel)
             implementation(libs.androidx.lifecycle.runtime.compose)
-            implementation("com.tencent.kona:kona-crypto:1.0.17")
-            implementation("com.tencent.kona:kona-provider:1.0.17")
+            implementation("com.tencent.kona:kona-crypto:1.0.18")
+            implementation("com.tencent.kona:kona-provider:1.0.18")
         }
         desktopMain.dependencies {
             implementation(compose.desktop.currentOs)
