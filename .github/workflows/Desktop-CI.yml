@@ -48,7 +48,7 @@ jobs:
           GRADLE_OPTS: -Dorg.gradle.daemon=true
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: desktop-${{ matrix.os }}-${{ matrix.architecture }}
           path: build/compose/binaries/**/*.exe
